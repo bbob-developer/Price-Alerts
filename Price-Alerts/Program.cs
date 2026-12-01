@@ -4,12 +4,31 @@ using System.Text.Json;
 using System;
 using Microsoft.Extensions.FileSystemGlobbing.Internal;
 using Microsoft.Extensions.Configuration;
+using System.Runtime.InteropServices;
+
+//TODO
+//Implemet checking anything the user can edit for special characters to not break https requests. (API keys, stock symbols etc)
+
+
 
 //Setup for http requests
 HttpClient client = new HttpClient();
 
-//Allows the program to access .env
-Env.TraversePath().Load();
+//Find the path for the .env
+var envPath = Path.Combine(AppContext.BaseDirectory, ".env");
+//Loads .env only if it exists
+if (File.Exists(envPath))
+{
+    Env.Load(envPath);
+} else
+{
+    //Creates .env if it doesn't exist
+    File.Create(envPath);
+    Console.WriteLine("No .env file existed, automatically created one.");
+    //Although it is loading a empty file it helps with error handling later on.
+    Env.Load(envPath);
+}
+
 
 //Load local Finnhub API key
 //stings? allows varible to be null if necessary
@@ -19,7 +38,7 @@ string? FINNHUB_API_KEY = Environment.GetEnvironmentVariable("FINNHUB_API_KEY");
 if (String.IsNullOrWhiteSpace(FINNHUB_API_KEY))
 {
     Console.WriteLine("No API key for Finnhub was found.");
-    FinnhubKeyInstallHelp();
+    await FinnhubKeyInstallHelp();
 } else
 {
     Console.WriteLine("Finnhub API key exists.");
@@ -46,7 +65,7 @@ async Task<float> GetStockPrice(string symbol)
         if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
         {
             Console.WriteLine("Finnhub authentication failed. Try resetting your API key.");
-            FinnhubKeyInstallHelp();
+            await FinnhubKeyInstallHelp();
             //using -1 as error code
             return -1;
         }
@@ -81,7 +100,6 @@ async Task<float> GetStockPrice(string symbol)
 async Task ValidateFinnhubKey()
 {
     //Check Apple stock to verify API key authenticity
-    //TODO move to away from single request, should use normal stock check once implemented
     await GetStockPrice("AAPL");
     Console.WriteLine("Finnhub authentication passed.");
 
@@ -89,7 +107,7 @@ async Task ValidateFinnhubKey()
 
 
 
-void FinnhubKeyInstallHelp()
+async Task FinnhubKeyInstallHelp()
 {
     Console.WriteLine("To get your free Finnhub API key:");
     Console.WriteLine("1. Navigate to https://finnhub.io/register");
@@ -97,6 +115,8 @@ void FinnhubKeyInstallHelp()
     Console.WriteLine("3. Press sign up");
     Console.WriteLine("4. Copy your API key");
     Console.WriteLine("5. Paste the API key below");
+
+    //POTENTIALLY UNSAFE, API KEY MAY BE INCLUDED IN LOGS
     FINNHUB_API_KEY = Console.ReadLine();
     //if empty prompt user on how to exit the program and give them a chance to retry
     while (String.IsNullOrWhiteSpace(FINNHUB_API_KEY))
@@ -105,9 +125,13 @@ void FinnhubKeyInstallHelp()
         FINNHUB_API_KEY = Console.ReadLine();
     }
 
-   //Save key to .env
-   //Recheck key
+    //Verify API key
+    await ValidateFinnhubKey();
+    //TODO FIX
+    //POSSIBLE ERROR, ValidateFinnhubKey can call current method
 
+    //Save key to .env
+    File.WriteAllText(envPath, $"FINNHUB_API_KEY={FINNHUB_API_KEY}");
 }
 
 
