@@ -2,15 +2,13 @@
 using DotNetEnv;
 using System.Text.Json;
 using System;
-using Microsoft.Extensions.FileSystemGlobbing.Internal;
-using Microsoft.Extensions.Configuration;
-using System.Runtime.InteropServices;
 
 //TODO
 //Implemet checking anything the user can edit for special characters to not break https requests. (API keys, stock symbols etc)
+//Don't allow FINNHUB_API_KEY to be null, always replace with string.Empty instead
 
 
-
+bool ValidFinnhubKey = false;
 //Setup for http requests
 HttpClient client = new HttpClient();
 
@@ -23,7 +21,7 @@ if (File.Exists(envPath))
 } else
 {
     //Creates .env if it doesn't exist
-    File.Create(envPath);
+    File.WriteAllText(envPath, String.Empty);
     Console.WriteLine("No .env file existed, automatically created one.");
     //Although it is loading a empty file it helps with error handling later on.
     Env.Load(envPath);
@@ -38,25 +36,37 @@ string? FINNHUB_API_KEY = Environment.GetEnvironmentVariable("FINNHUB_API_KEY");
 if (String.IsNullOrWhiteSpace(FINNHUB_API_KEY))
 {
     Console.WriteLine("No API key for Finnhub was found.");
-    await FinnhubKeyInstallHelp();
+    FinnhubKeyInstallHelp();
 } else
 {
     Console.WriteLine("Finnhub API key exists.");
 
     //Check if the Finnhub API key is valid
-    await ValidateFinnhubKey();
+    if (ValidateFinnhubKey() == false)
+    {
+        Console.WriteLine("Finnhub authentication failed.");
+        FinnhubKeyInstallHelp();
+    } else
+    {
+        Console.WriteLine("Finnhub authentication passed.");
+        ValidFinnhubKey = true;
+    }
 }
 
 
 
-async Task<float> GetStockPrice(string symbol)
+decimal GetStockPrice(string symbol)
 {
     string rawResponse = "";
 
     try
     {
+        //Remove potential whitespace from symbol
+        symbol = symbol.Trim();
+        //Uri.EscapeDataString replaces symbols with correct URL formating. eg ? becomes %3F
+        var URL = $"https://finnhub.io/api/v1/quote?symbol={Uri.EscapeDataString(symbol)}&token={Uri.EscapeDataString(FINNHUB_API_KEY)}";
         //Get the API data
-        rawResponse = await client.GetStringAsync($"https://finnhub.io/api/v1/quote?symbol={symbol}&token={FINNHUB_API_KEY}");
+        rawResponse = client.GetStringAsync(URL).GetAwaiter().GetResult();
     }
     //If error code is returned
     catch (HttpRequestException e)
@@ -65,7 +75,6 @@ async Task<float> GetStockPrice(string symbol)
         if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
         {
             Console.WriteLine("Finnhub authentication failed. Try resetting your API key.");
-            await FinnhubKeyInstallHelp();
             //using -1 as error code
             return -1;
         }
@@ -73,41 +82,58 @@ async Task<float> GetStockPrice(string symbol)
         {
             FatalError($"An unusual error was recived while pinging Finnhub. Request error: {e.Message}");
         }
+    } catch (Exception)
+    {
+        //TODO add error handling for other errors
     }
 
     //Convert the raw JSON to a varible c# can understand
     var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rawResponse);
+
     //Declare price as to not fail if converting it doesn't work
-    float price = 0;
+    //Decimal is better in this context over float
+    decimal price = 0;
     
     try
     {
-        price = (float)response["c"].GetDecimal();
+        price = response["c"].GetDecimal();
     } catch (Exception)
     {
+        //TODO add better error handling, one peice of miss formated data could be a one off error.
         FatalError($"Failed to pharse data from Finnhub API. Check that you are running the lastest version.");
     }
     
     //Check that price isn't 0
     if (price == 0)
     {
+        //TODO add more error handling than just say there is an error.
         Error($"The price of {symbol} returned as 0, either {symbol} is not a valid stock or there is an error with the Finnhub API.");
     }
 
     return price;
 }
 
-async Task ValidateFinnhubKey()
+bool ValidateFinnhubKey()
 {
+    //Remove whitespaces from start and end
+    FINNHUB_API_KEY = FINNHUB_API_KEY?.Trim();
     //Check Apple stock to verify API key authenticity
-    await GetStockPrice("AAPL");
-    Console.WriteLine("Finnhub authentication passed.");
-
+    //Error if zero or less
+    if (GetStockPrice("AAPL") <= 0)
+    {
+        //Error code
+        return (false);
+    }
+    else
+    {
+        //Pass code
+        return (true);
+    }
 }
 
 
 
-async Task FinnhubKeyInstallHelp()
+void FinnhubKeyInstallHelp()
 {
     Console.WriteLine("To get your free Finnhub API key:");
     Console.WriteLine("1. Navigate to https://finnhub.io/register");
@@ -119,16 +145,28 @@ async Task FinnhubKeyInstallHelp()
     //POTENTIALLY UNSAFE, API KEY MAY BE INCLUDED IN LOGS
     FINNHUB_API_KEY = Console.ReadLine();
     //if empty prompt user on how to exit the program and give them a chance to retry
-    while (String.IsNullOrWhiteSpace(FINNHUB_API_KEY))
-    {
-        Console.WriteLine("No API key was entered. Press CTRL + C to exit or enter your API key below.");
-        FINNHUB_API_KEY = Console.ReadLine();
-    }
 
-    //Verify API key
-    await ValidateFinnhubKey();
-    //TODO FIX
-    //POSSIBLE ERROR, ValidateFinnhubKey can call current method
+    while (ValidFinnhubKey == false)
+    {
+        if (string.IsNullOrWhiteSpace(FINNHUB_API_KEY))
+        {
+            Console.WriteLine("No API key was entered. Press CTRL + C to exit or enter your API key below.");
+            FINNHUB_API_KEY = Console.ReadLine();
+        }
+        else
+        {
+            if (ValidateFinnhubKey() == false)
+            {
+                Console.WriteLine("Invalid API key was entered. Press CTRL + C to exit or enter your API key below.");
+                FINNHUB_API_KEY = Console.ReadLine();
+            }
+            else
+            {
+                Console.WriteLine("API key succesfully validated.");
+                ValidFinnhubKey = true;
+            }
+        }
+    }
 
     //Save key to .env
     SaveToEnv("FINNHUB_API_KEY",FINNHUB_API_KEY);
