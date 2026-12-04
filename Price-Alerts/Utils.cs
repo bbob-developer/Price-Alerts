@@ -1,6 +1,8 @@
+
+
+//Anything that doesn't fit anywhere neatly
 namespace Utils
 {
-
     public static class Helper {
 
         public static void SaveToEnv(string identifier, string data)
