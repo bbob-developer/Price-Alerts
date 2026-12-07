@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Collections.ObjectModel;
+using System.Text.Json;
 using FinnhubAPI;
 using SQLitePCL;
 
@@ -22,6 +23,7 @@ namespace PriceAlerts
         string profile = apiCalls.RawCompanyProfile("aapl", FINNHUB_API_KEY);
         var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(profile);
 
+        //TODO don't error out if something is missing
         var writeProfile = new Dictionary<string, object>
         {
             ["ticker"] = response["ticker"].GetString(),
@@ -38,6 +40,8 @@ namespace PriceAlerts
         };
         dbWrite.CompanyProfile(writeProfile);
 
+        var companyProfile = dbRead.CompanyProfile("aapl");
+        var historicData = dbRead.HistoricData("aapl");
         }
     }
 }

@@ -67,16 +67,27 @@ namespace SQLite
 
     public class Read
     {
-        public string CompanyProfile(string symbol)
+        public Dictionary<string, object> CompanyProfile(string symbol)
         {
             using SqliteConnection connection = Helper.Connect();
             using var command = connection.CreateCommand();
 
+            Dictionary<string, object> result = new Dictionary<string, object>{};
             //All symbols in the database are stored in all caps
             symbol = symbol.ToUpper();
 
             command.CommandText = """
-                SELECT
+                SELECT common_name,
+                country,
+                currency,
+                ipo,
+                cached_logo_url,
+                industry,
+                phone,
+                website,
+                outstanding_shares,
+                market_cap
+
                 FROM companyStatistics
                 WHERE ticker = $symbol
             """;
@@ -88,19 +99,77 @@ namespace SQLite
 
             while (reader.Read())
             {
-                var result = reader.GetString(0);
-
-                Console.WriteLine(result);
+                for (int i = 0; i < reader.FieldCount; i++)
+                {
+                    result.Add(reader.GetName(i), reader.GetString(i));
+                }
             }
-            return "";
+            return result;
         }
 
+        public Dictionary<int, decimal> HistoricData(string symbol)
+        {
+            using SqliteConnection connection = Helper.Connect();
+            using var command = connection.CreateCommand();
+
+            Dictionary<int, decimal> result = new Dictionary<int, decimal>{};
+            //All symbols in the database are stored in all caps
+            symbol = symbol.ToUpper();
+
+            command.CommandText = """
+                SELECT time, price
+                FROM historicData
+                WHERE ticker = $symbol
+            """;
+
+            //protection against injections attacks
+            command.Parameters.AddWithValue("$symbol", symbol);
+
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                result.Add(reader.GetInt32(0), reader.GetDecimal(1));
+            }
+            return result;
+        }
 
 
     }
 
     public class Write
     {
+        public void HistoricData(Dictionary<string, object> data)
+        {
+            using SqliteConnection connection = Helper.Connect();
+            using var command = connection.CreateCommand();
+            
+            string symbol = (string)data["ticker"];
+
+            //All symbols in the database are stored in all caps
+            symbol = symbol.ToUpper();
+
+            command.CommandText = """
+                INSERT INTO historicData (
+                ticker,
+                price,
+                time)
+
+                VALUES (
+                $ticker,
+                $price,
+                $time)
+            """;
+
+            //protection against injections attacks
+            command.Parameters.AddWithValue("$ticker", symbol);
+            command.Parameters.AddWithValue("$price", data["price"]);
+            command.Parameters.AddWithValue("$time",data["time"]);
+
+            //TODO currently crashes if a field is missing, should throw error but still refues to add data as all feilds are required.
+            command.ExecuteNonQuery();
+        }
+
         public void CompanyProfile(Dictionary<string, object> data)
         {
             using SqliteConnection connection = Helper.Connect();
@@ -152,10 +221,8 @@ namespace SQLite
             command.Parameters.AddWithValue("$outstanding_shares",data["outstanding_shares"]);
             command.Parameters.AddWithValue("$market_cap",data["market_cap"]);
 
+            //TODO currently crashes if a field is missing, should skip missing fields, DON'T OVERWRITE EXISTING DATA IF NULL
             command.ExecuteNonQuery();
         }
-
-
-        
     }
 }

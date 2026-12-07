@@ -1,6 +1,12 @@
 
 
 //Anything that doesn't fit anywhere neatly
+using System.Dynamic;
+using System.Net;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using FinnhubAPI;
+
 namespace Utils
 {
     public static class Helper {
@@ -54,5 +60,40 @@ namespace Utils
             Console.WriteLine($"Error: {description}");
             Console.WriteLine("If the error continues please report it at https://github.com/bbob-developer/Price-Alerts/issues.");
         }
+
+        public static object GetJsonElseBlank (Dictionary<string, JsonElement> response, string location)
+        {
+            Console.WriteLine (response[location].GetType());
+
+
+
+
+
+            return "";
+        }
+    }
+
+    public static class API
+    {
+        public static void SaveCurrentQuote(string symbol, string FINNHUB_API_KEY)
+        {
+            //access to writing
+            var dbWrite = new SQLite.Write();
+            //api call
+            var rawResponse = apiCalls.RawQuote(symbol, FINNHUB_API_KEY);
+            //convert raw response to readable dictionary
+            var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rawResponse);
+                
+            //convert to dictionary format to write to database
+            var writeQuote = new Dictionary<string, object>
+            {
+                ["ticker"] = symbol,
+                ["price"] = response["c"].GetDecimal(),
+                ["time"] = response["t"].GetDecimal(),
+            };
+
+            //write
+            dbWrite.HistoricData(writeQuote);
+        }  
     }
 }
