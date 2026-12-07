@@ -1,8 +1,6 @@
 Plan on using FinnGaurd for stock data API
 https://finnhub.io/register
-Should be able to include multiply stocks in each call
 Usage limits: 60/min, max 30/sec.
-
 
 
 Symbol Lookup

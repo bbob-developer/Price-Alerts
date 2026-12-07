@@ -20,25 +20,9 @@ namespace PriceAlerts
         dbHelper.Initialize();
         dbHelper.SetupDatabase();
 
-        string profile = apiCalls.RawCompanyProfile("aapl", FINNHUB_API_KEY);
-        var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(profile);
-
-        //TODO don't error out if something is missing
-        var writeProfile = new Dictionary<string, object>
-        {
-            ["ticker"] = response["ticker"].GetString(),
-            ["common_name"] = response["name"].GetString(),
-            ["country"] = response["country"].GetString(),
-            ["currency"] = response["currency"].GetString(),
-            ["ipo"] = response["ipo"].GetString(),
-            ["cached_logo_url"] = response["logo"].GetString(),
-            ["industry"] = response["finnhubIndustry"].GetString(),
-            ["phone"] = response["phone"].GetString(),
-            ["website"] = response["weburl"].GetString(),
-            ["outstanding_shares"] = response["shareOutstanding"].GetDecimal(),
-            ["market_cap"] = response["marketCapitalization"].GetDecimal()
-        };
-        dbWrite.CompanyProfile(writeProfile);
+        Utils.API.SaveCompanyData("aapl", FINNHUB_API_KEY);
+        Console.WriteLine(Utils.API.SaveCurrentQuote("aapl", FINNHUB_API_KEY));
+        apiCalls.SearchStocks("apple", FINNHUB_API_KEY);
 
         var companyProfile = dbRead.CompanyProfile("aapl");
         var historicData = dbRead.HistoricData("aapl");

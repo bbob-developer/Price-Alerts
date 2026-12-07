@@ -7,7 +7,6 @@ using SQLitePCL;
 //Also currently includes some helper methods(GetStockPrice), plan on moving them away so it's just raw, but might intergrate json deserialize in raw
 
 //TODO add better error handling for HttpRequestException
-//TODO RawQuote and RawCompanyProfile are nearly identical, clean up? New method RawApiFetch????
 
 namespace FinnhubAPI
 {
@@ -20,7 +19,7 @@ namespace FinnhubAPI
         public static decimal GetStockPrice(string symbol, string FINNHUB_API_KEY)
         {
             string rawResponse = "";
-            rawResponse = RawQuote(symbol,FINNHUB_API_KEY);
+            rawResponse = RawApiCall("quote",symbol,FINNHUB_API_KEY);
             if (string.IsNullOrWhiteSpace(rawResponse))
             {
                 Utils.Helper.Error($"No response was recived when quoting {symbol}.");
@@ -59,40 +58,39 @@ namespace FinnhubAPI
             return price;
         }
 
-        public static string RawQuote(string symbol, string FINNHUB_API_KEY)
+        public static Dictionary<string, object> SearchStocks(string searchTerm, string FINNHUB_API_KEY)
         {
-            string response = "";
-            try
-            {
-                //Remove potential whitespace from symbol
-                symbol = symbol.Trim();
-                //Uri.EscapeDataString replaces symbols with correct URL formating. eg ? becomes %3F
-                var URL = $"https://finnhub.io/api/v1/quote?symbol={Uri.EscapeDataString(symbol)}&token={Uri.EscapeDataString(FINNHUB_API_KEY)}";
-                //Get the API data
-                response = client.GetStringAsync(URL).GetAwaiter().GetResult();
-                //GetAwaiter().GetResults() blocks the http calling thread, worth researching if doing many calls becomes an issue in the future.
-            }
-            //If error code is returned
-            catch (HttpRequestException e)
-            {
-                //Failed authentication errors
-                if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
-                {
-                    //using -1 as error code
-                    return "-1";
-                }
-                else
-                {
-                    Utils.Helper.FatalError($"An unusual error was recived while pinging Finnhub. Request error: {e.Message}");
-                }
-            } catch (Exception)
-            {
-                //TODO add error handling for other errors
-            }
-            return response;
+            //TODO multilevel json decoding
+            var rawResponse = RawApiCall("search","",FINNHUB_API_KEY,$"q={Uri.EscapeDataString(searchTerm)}");
+            //convert raw response to readable dictionary
+            var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rawResponse);
+            //format dicionary for easier reader
+            var results = new Dictionary<string, object>();
+
+
+            //output format??? single dicionary with value as array of strings, arrays are ordered and can have duplicates
+
+
+            return new Dictionary<string, object>();
         }
 
-        public static string RawCompanyProfile(string symbol, string FINNHUB_API_KEY)
+        public static Dictionary<string, object> GetQuote(string symbol, string FINNHUB_API_KEY)
+        {
+            var rawResponse = RawApiCall("quote",symbol, FINNHUB_API_KEY);
+            //convert raw response to readable dictionary
+            var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rawResponse);
+                
+            //format dicionary for easier reader
+            var quote = new Dictionary<string, object>
+            {
+                ["ticker"] = symbol,
+                ["price"] = response["c"].GetDecimal(),
+                ["time"] = response["t"].GetDecimal(),
+            };
+            return quote;
+        }
+
+        public static string RawApiCall(string call, string symbol, string FINNHUB_API_KEY, string additionalArgument = "")
         {
             string response = "";
             try
@@ -100,7 +98,14 @@ namespace FinnhubAPI
                 //Remove potential whitespace from symbol
                 symbol = symbol.Trim();
                 //Uri.EscapeDataString replaces symbols with correct URL formating. eg ? becomes %3F
-                var URL = $"https://finnhub.io/api/v1/stock/profile2?symbol={Uri.EscapeDataString(symbol)}&token={Uri.EscapeDataString(FINNHUB_API_KEY)}";
+                if (!String.IsNullOrWhiteSpace(additionalArgument))
+                {
+                    additionalArgument = $"&{additionalArgument}";
+                } else
+                {
+                    additionalArgument = "";
+                }
+                var URL = $"https://finnhub.io/api/v1/{call}?symbol={Uri.EscapeDataString(symbol)}&token={Uri.EscapeDataString(FINNHUB_API_KEY)}{additionalArgument}";
                 //Get the API data
                 response = client.GetStringAsync(URL).GetAwaiter().GetResult();
                 //GetAwaiter().GetResults() blocks the http calling thread, worth researching if doing many calls becomes an issue in the future.
@@ -124,5 +129,7 @@ namespace FinnhubAPI
             }
             return response;
         }
+        
+        
     }
 }

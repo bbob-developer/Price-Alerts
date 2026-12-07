@@ -6,6 +6,7 @@ using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using FinnhubAPI;
+using Superpower.Parsers;
 
 namespace Utils
 {
@@ -75,25 +76,55 @@ namespace Utils
 
     public static class API
     {
-        public static void SaveCurrentQuote(string symbol, string FINNHUB_API_KEY)
+        public static decimal SaveCurrentQuote(string symbol, string FINNHUB_API_KEY)
         {
-            //access to writing
+            //access to writing commands
             var dbWrite = new SQLite.Write();
             //api call
-            var rawResponse = apiCalls.RawQuote(symbol, FINNHUB_API_KEY);
-            //convert raw response to readable dictionary
-            var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rawResponse);
-                
-            //convert to dictionary format to write to database
-            var writeQuote = new Dictionary<string, object>
-            {
-                ["ticker"] = symbol,
-                ["price"] = response["c"].GetDecimal(),
-                ["time"] = response["t"].GetDecimal(),
-            };
+            Dictionary<string, object> quote = apiCalls.GetQuote(symbol, FINNHUB_API_KEY);
 
             //write
-            dbWrite.HistoricData(writeQuote);
-        }  
+            dbWrite.HistoricData(quote);
+
+            //Safely returns price as a decimal, checks if the object exists, if it is a decimal and that it's not negative
+            if (quote.TryGetValue("price", out object? rawPrice) && rawPrice is decimal price && price > 0)
+            {
+                return price;
+            }
+            else
+            {
+                return -1;
+            }
+        }
+
+        public static void SaveCompanyData(string symbol, string FINNHUB_API_KEY)
+        {
+            //access to writing commands
+            var dbWrite = new SQLite.Write();
+            //api call
+            var rawResponse = apiCalls.RawApiCall("stock/profile2",symbol, FINNHUB_API_KEY);
+            //convert raw response to readable dictionary
+            var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rawResponse);
+
+            //TODO don't error out if something is missing
+            var writeProfile = new Dictionary<string, object>
+            {
+                ["ticker"] = response["ticker"].GetString(),
+                ["common_name"] = response["name"].GetString(),
+                ["country"] = response["country"].GetString(),
+                ["currency"] = response["currency"].GetString(),
+                ["ipo"] = response["ipo"].GetString(),
+                ["cached_logo_url"] = response["logo"].GetString(),
+                ["industry"] = response["finnhubIndustry"].GetString(),
+                ["phone"] = response["phone"].GetString(),
+                ["website"] = response["weburl"].GetString(),
+                ["outstanding_shares"] = response["shareOutstanding"].GetDecimal(),
+                ["market_cap"] = response["marketCapitalization"].GetDecimal()
+            };
+            dbWrite.CompanyProfile(writeProfile);
+
+
+
+        }
     }
 }
