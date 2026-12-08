@@ -2,6 +2,9 @@ using System.Data;
 using System.Linq.Expressions;
 using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
+using PriceAlerts.Models;
+
+//TODO handle none unique quote entries in the writing method
 
 //Anything that directly interacts with the SQLite Database
 namespace SQLite
@@ -129,7 +132,11 @@ namespace SQLite
 
             while (reader.Read())
             {
-                result.Add(reader.GetInt32(0), reader.GetDecimal(1));
+                //keys must be unique
+                if (!result.ContainsKey(reader.GetInt32(0)))
+                {
+                    result.Add(reader.GetInt32(0), reader.GetDecimal(1));
+                }
             }
             return result;
         }
@@ -139,12 +146,12 @@ namespace SQLite
 
     public class Write
     {
-        public void HistoricData(Dictionary<string, object> data)
+        public void HistoricData(Quote data)
         {
             using SqliteConnection connection = Helper.Connect();
             using var command = connection.CreateCommand();
             
-            string symbol = (string)data["ticker"];
+            string symbol = data.Ticker;
 
             //All symbols in the database are stored in all caps
             symbol = symbol.ToUpper();
@@ -163,8 +170,8 @@ namespace SQLite
 
             //protection against injections attacks
             command.Parameters.AddWithValue("$ticker", symbol);
-            command.Parameters.AddWithValue("$price", data["price"]);
-            command.Parameters.AddWithValue("$time",data["time"]);
+            command.Parameters.AddWithValue("$price", data.Price);
+            command.Parameters.AddWithValue("$time", data.Time);
 
             //TODO currently crashes if a field is missing, should throw error but still refues to add data as all feilds are required.
             command.ExecuteNonQuery();

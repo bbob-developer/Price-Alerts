@@ -4,14 +4,16 @@
 using System.Dynamic;
 using System.Net;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using FinnhubAPI;
+using PriceAlerts.Models;
 using Superpower.Parsers;
 
 namespace Utils
 {
-    public static class Helper {
 
+    public static class Helper {
         public static void SaveToEnv(string identifier, string data)
         {
             //Find the path for the .env
@@ -52,49 +54,45 @@ namespace Utils
         public static void FatalError(string description)
         {
             Console.WriteLine($"Fatal Error: {description}");
-            Console.WriteLine("If the error continues please report it at https://github.com/bbob-developer/Price-Alerts/issues.");
+            Console.WriteLine($"If the error continues please report it at https://github.com/bbob-developer/Price-Alerts/issues.");
             Environment.Exit(1);
         }
 
         public static void Error(string description)
         {
             Console.WriteLine($"Error: {description}");
-            Console.WriteLine("If the error continues please report it at https://github.com/bbob-developer/Price-Alerts/issues.");
+            Console.WriteLine($"If the error continues please report it at https://github.com/bbob-developer/Price-Alerts/issues.");
         }
 
-        public static object GetJsonElseBlank (Dictionary<string, JsonElement> response, string location)
+        public static void Suggestion(string description)
         {
-            Console.WriteLine (response[location].GetType());
-
-
-
-
-
-            return "";
+            Console.WriteLine($"Suggestion: {description}");
         }
     }
 
     public static class API
     {
-        public static decimal SaveCurrentQuote(string symbol, string FINNHUB_API_KEY)
+        public static Quote SaveCurrentQuote(string symbol, string FINNHUB_API_KEY)
         {
             //access to writing commands
             var dbWrite = new SQLite.Write();
             //api call
-            Dictionary<string, object> quote = apiCalls.GetQuote(symbol, FINNHUB_API_KEY);
+            var quote = apiCalls.GetQuote(symbol, FINNHUB_API_KEY);
 
             //write
             dbWrite.HistoricData(quote);
 
             //Safely returns price as a decimal, checks if the object exists, if it is a decimal and that it's not negative
-            if (quote.TryGetValue("price", out object? rawPrice) && rawPrice is decimal price && price > 0)
+            //Not needed with quote record????
+            /*if (quote.TryGetValue("price", out object? rawPrice) && rawPrice is decimal price && price > 0)
             {
                 return price;
             }
             else
             {
                 return -1;
-            }
+            }*/
+            return quote;
         }
 
         public static void SaveCompanyData(string symbol, string FINNHUB_API_KEY)

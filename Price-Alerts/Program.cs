@@ -20,10 +20,17 @@ namespace PriceAlerts
         dbHelper.Initialize();
         dbHelper.SetupDatabase();
 
+        //test saving company data
         Utils.API.SaveCompanyData("aapl", FINNHUB_API_KEY);
-        Console.WriteLine(Utils.API.SaveCurrentQuote("aapl", FINNHUB_API_KEY));
+        //test saving, also uses quote
+        Utils.API.SaveCurrentQuote("aapl", FINNHUB_API_KEY);
+        //test searching for stock
         apiCalls.SearchStocks("apple", FINNHUB_API_KEY);
+        //test for a quote with incorrect symbol
+        apiCalls.GetQuote("appl", FINNHUB_API_KEY);
 
+
+        //TODO update methods to work with new api helper
         var companyProfile = dbRead.CompanyProfile("aapl");
         var historicData = dbRead.HistoricData("aapl");
         }
