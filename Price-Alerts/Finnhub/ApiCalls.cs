@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.VisualBasic;
 using SQLitePCL;
 
@@ -7,9 +8,27 @@ using SQLitePCL;
 //Also currently includes some helper methods(GetStockPrice), plan on moving them away so it's just raw, but might intergrate json deserialize in raw
 
 //TODO add better error handling for HttpRequestException
+//TODO Move to pulic record templates for each query type
+//TODO Add helper for company profile
 
 namespace FinnhubAPI
 {
+    internal class QuoteResponse
+    {
+        [JsonPropertyName("c")] public decimal Price {get; set;}
+        [JsonPropertyName("t")] public long Time {get; set;}
+    }
+    internal class SearchResponse
+    {
+        [JsonPropertyName("result")] public List<IndividualSearchResult> Result {get; set;} = new();
+    }
+    internal class IndividualSearchResult
+    {
+        [JsonPropertyName("description")] public string Name {get; set;} = "";
+        [JsonPropertyName("symbol")] public string Symbol {get; set;} = "";
+    }
+
+
     public static class apiCalls 
     {
         //Setup for http requests
@@ -58,34 +77,33 @@ namespace FinnhubAPI
             return price;
         }
 
-        public static Dictionary<string, object> SearchStocks(string searchTerm, string FINNHUB_API_KEY)
+        public static Dictionary<string, string> SearchStocks(string searchTerm, string FINNHUB_API_KEY)
         {
-            //TODO multilevel json decoding
             var rawResponse = RawApiCall("search","",FINNHUB_API_KEY,$"q={Uri.EscapeDataString(searchTerm)}");
             //convert raw response to readable dictionary
-            var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rawResponse);
+            var response = JsonSerializer.Deserialize<SearchResponse>(rawResponse);
+
             //format dicionary for easier reader
             var results = new Dictionary<string, object>();
 
 
-            //output format??? single dicionary with value as array of strings, arrays are ordered and can have duplicates
-
-
-            return new Dictionary<string, object>();
+            //TODO Move to pulic record templates for each query type
+            return new Dictionary<string, string>();
         }
 
         public static Dictionary<string, object> GetQuote(string symbol, string FINNHUB_API_KEY)
         {
             var rawResponse = RawApiCall("quote",symbol, FINNHUB_API_KEY);
             //convert raw response to readable dictionary
-            var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rawResponse);
+            var response = JsonSerializer.Deserialize<QuoteResponse>(rawResponse);
                 
             //format dicionary for easier reader
+            //TODO Move to pulic record templates for each query type
             var quote = new Dictionary<string, object>
             {
                 ["ticker"] = symbol,
-                ["price"] = response["c"].GetDecimal(),
-                ["time"] = response["t"].GetDecimal(),
+                ["price"] = response.Price,
+                ["time"] = response.Time
             };
             return quote;
         }
@@ -97,6 +115,7 @@ namespace FinnhubAPI
             {
                 //Remove potential whitespace from symbol
                 symbol = symbol.Trim();
+                symbol = symbol.ToUpper();
                 //Uri.EscapeDataString replaces symbols with correct URL formating. eg ? becomes %3F
                 if (!String.IsNullOrWhiteSpace(additionalArgument))
                 {
