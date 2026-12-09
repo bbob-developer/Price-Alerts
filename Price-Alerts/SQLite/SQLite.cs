@@ -70,12 +70,11 @@ namespace SQLite
 
     public class Read
     {
-        public Dictionary<string, object> CompanyProfile(string symbol)
+        public CompanyProfile ReadCompanyProfile(string symbol)
         {
             using SqliteConnection connection = Helper.Connect();
             using var command = connection.CreateCommand();
 
-            Dictionary<string, object> result = new Dictionary<string, object>{};
             //All symbols in the database are stored in all caps
             symbol = symbol.ToUpper();
 
@@ -102,15 +101,24 @@ namespace SQLite
 
             while (reader.Read())
             {
-                for (int i = 0; i < reader.FieldCount; i++)
-                {
-                    result.Add(reader.GetName(i), reader.GetString(i));
-                }
+                var result = new CompanyProfile( symbol,
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.GetString(4),
+                reader.GetString(5),
+                reader.GetString(6),
+                reader.GetString(7),
+                reader.GetDecimal(8),
+                reader.GetDecimal(9));
+                return result;
             }
-            return result;
+
+            return new CompanyProfile();
         }
 
-        public Dictionary<int, decimal> HistoricData(string symbol)
+        public Dictionary<int, decimal> ReadHistoricData(string symbol)
         {
             using SqliteConnection connection = Helper.Connect();
             using var command = connection.CreateCommand();
@@ -146,7 +154,7 @@ namespace SQLite
 
     public class Write
     {
-        public void HistoricData(Quote data)
+        public void WriteHistoricData(Quote data)
         {
             using SqliteConnection connection = Helper.Connect();
             using var command = connection.CreateCommand();
@@ -177,12 +185,12 @@ namespace SQLite
             command.ExecuteNonQuery();
         }
 
-        public void CompanyProfile(Dictionary<string, object> data)
+        public void WriteCompanyProfile(CompanyProfile data)
         {
             using SqliteConnection connection = Helper.Connect();
             using var command = connection.CreateCommand();
             
-            string symbol = (string)data["ticker"];
+            string symbol = data.Ticker;
 
             //All symbols in the database are stored in all caps
             symbol = symbol.ToUpper();
@@ -217,16 +225,16 @@ namespace SQLite
 
             //protection against injections attacks
             command.Parameters.AddWithValue("$ticker", symbol);
-            command.Parameters.AddWithValue("$common_name", data["common_name"]);
-            command.Parameters.AddWithValue("$country",data["country"]);
-            command.Parameters.AddWithValue("$currency",data["currency"]);
-            command.Parameters.AddWithValue("$ipo",data["ipo"]);
-            command.Parameters.AddWithValue("$cached_logo_url",data["cached_logo_url"]);
-            command.Parameters.AddWithValue("$industry",data["industry"]);
-            command.Parameters.AddWithValue("$phone",data["phone"]);
-            command.Parameters.AddWithValue("$website",data["website"]);
-            command.Parameters.AddWithValue("$outstanding_shares",data["outstanding_shares"]);
-            command.Parameters.AddWithValue("$market_cap",data["market_cap"]);
+            command.Parameters.AddWithValue("$common_name", data.CommonName);
+            command.Parameters.AddWithValue("$country",data.Country);
+            command.Parameters.AddWithValue("$currency",data.Currency);
+            command.Parameters.AddWithValue("$ipo",data.Ipo);
+            command.Parameters.AddWithValue("$cached_logo_url",data.CachedLogoUrl);
+            command.Parameters.AddWithValue("$industry",data.Industry);
+            command.Parameters.AddWithValue("$phone",data.Phone);
+            command.Parameters.AddWithValue("$website",data.Website);
+            command.Parameters.AddWithValue("$outstanding_shares",data.OutstandingShares);
+            command.Parameters.AddWithValue("$market_cap",data.OutstandingShares);
 
             //TODO currently crashes if a field is missing, should skip missing fields, DON'T OVERWRITE EXISTING DATA IF NULL
             command.ExecuteNonQuery();

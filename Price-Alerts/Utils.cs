@@ -50,7 +50,6 @@ namespace Utils
 
 
 
-
         public static void FatalError(string description)
         {
             Console.WriteLine($"Fatal Error: {description}");
@@ -80,7 +79,7 @@ namespace Utils
             var quote = apiCalls.GetQuote(symbol, FINNHUB_API_KEY);
 
             //write
-            dbWrite.HistoricData(quote);
+            dbWrite.WriteHistoricData(quote);
 
             //Safely returns price as a decimal, checks if the object exists, if it is a decimal and that it's not negative
             //Not needed with quote record????
@@ -99,30 +98,10 @@ namespace Utils
         {
             //access to writing commands
             var dbWrite = new SQLite.Write();
-            //api call
-            var rawResponse = apiCalls.RawApiCall("stock/profile2",symbol, FINNHUB_API_KEY);
-            //convert raw response to readable dictionary
-            var response = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(rawResponse);
+            //helper api call
+            var profile = apiCalls.GetCompanyProfile(symbol, FINNHUB_API_KEY);
 
-            //TODO don't error out if something is missing
-            var writeProfile = new Dictionary<string, object>
-            {
-                ["ticker"] = response["ticker"].GetString(),
-                ["common_name"] = response["name"].GetString(),
-                ["country"] = response["country"].GetString(),
-                ["currency"] = response["currency"].GetString(),
-                ["ipo"] = response["ipo"].GetString(),
-                ["cached_logo_url"] = response["logo"].GetString(),
-                ["industry"] = response["finnhubIndustry"].GetString(),
-                ["phone"] = response["phone"].GetString(),
-                ["website"] = response["weburl"].GetString(),
-                ["outstanding_shares"] = response["shareOutstanding"].GetDecimal(),
-                ["market_cap"] = response["marketCapitalization"].GetDecimal()
-            };
-            dbWrite.CompanyProfile(writeProfile);
-
-
-
+            dbWrite.WriteCompanyProfile(profile);
         }
     }
 }

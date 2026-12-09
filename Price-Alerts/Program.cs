@@ -30,9 +30,8 @@ namespace PriceAlerts
         apiCalls.GetQuote("appl", FINNHUB_API_KEY);
 
 
-        //TODO update methods to work with new api helper
-        var companyProfile = dbRead.CompanyProfile("aapl");
-        var historicData = dbRead.HistoricData("aapl");
+        var companyProfile = dbRead.ReadCompanyProfile("aapl");
+        var historicData = dbRead.ReadHistoricData("aapl");
         }
     }
 }

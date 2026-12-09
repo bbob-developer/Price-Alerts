@@ -9,8 +9,6 @@ using PriceAlerts.Models;
 //Also currently includes some helper methods(GetStockPrice), plan on moving them away so it's just raw, but might intergrate json deserialize in raw
 
 //TODO add better error handling for HttpRequestException
-//TODO Move to pulic record templates for each query type
-//TODO Add helper for company profile
 
 namespace FinnhubAPI
 {
@@ -156,7 +154,5 @@ namespace FinnhubAPI
             }
             return response;
         }
-        
-        
     }
 }
