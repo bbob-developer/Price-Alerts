@@ -9,7 +9,7 @@ The back end is written in C# with the interface being accessed via a discord bo
 
 
 ## TODO
-🟨 Finnhub API integration \
+🟩 Finnhub API integration \
 🟨 Finnhub API error handling \
 🟥 Data error handling \
 🟨 Data storage handling \
