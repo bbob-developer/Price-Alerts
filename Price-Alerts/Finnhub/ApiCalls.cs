@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.VisualBasic;
 using SQLitePCL;
 using PriceAlerts.Models;
+using System.ComponentModel;
 
 //Anything that directly interacts with the FinnHub API
 //Also currently includes some helper methods(GetStockPrice), plan on moving them away so it's just raw, but might intergrate json deserialize in raw
@@ -67,9 +68,15 @@ namespace FinnhubAPI
 
         public static Quote GetQuote(string symbol, string FINNHUB_API_KEY)
         {
+            var ErrorQuote = new Quote("ERROR", -1, -1);
             //Remove potential whitespace from symbol
             symbol = symbol.Trim();
             symbol = symbol.ToUpper();
+
+            if (string.IsNullOrEmpty(symbol))
+            {
+                return ErrorQuote;
+            }
 
             var rawResponse = RawApiCall("quote",symbol, FINNHUB_API_KEY);
             //Checks if an error was passed from the request
@@ -77,7 +84,7 @@ namespace FinnhubAPI
             {
                 Utils.Helper.Error("Finnhub authentication failed. Try resetting your API key.");
                 //pass it on
-                return new Quote("ERROR", -1, -1);
+                return ErrorQuote;
             }
             
             //convert raw response to readable dictionary
@@ -87,8 +94,7 @@ namespace FinnhubAPI
             if (response.Price == 0)
             {
                 Utils.Helper.Error($"The price of {symbol} returned as 0, most likely {symbol} is not a valid stock ticker.");
-                var stockSearch = SearchStocks(symbol, FINNHUB_API_KEY);
-                Utils.Helper.Suggestion($"Did you mean {stockSearch[0].Symbol}: {stockSearch[0].CommonName}");
+                return ErrorQuote;
             }
 
             //format for easier reader
@@ -117,20 +123,23 @@ namespace FinnhubAPI
         public static string RawApiCall(string call, string symbol, string FINNHUB_API_KEY, string additionalArgument = "")
         {
             string response = "";
+
+            //Remove potential whitespace from symbol
+            symbol = symbol.Trim();
+            symbol = symbol.ToUpper();
+            
+            //Uri.EscapeDataString replaces symbols with correct URL formating. eg ? becomes %3F
+            if (!String.IsNullOrWhiteSpace(additionalArgument))
+            {
+                additionalArgument = $"&{additionalArgument}";
+            } else
+            {
+                additionalArgument = "";
+            }
+            var URL = $"https://finnhub.io/api/v1/{call}?symbol={Uri.EscapeDataString(symbol)}&token={Uri.EscapeDataString(FINNHUB_API_KEY)}{additionalArgument}";
+
             try
             {
-                //Remove potential whitespace from symbol
-                symbol = symbol.Trim();
-                symbol = symbol.ToUpper();
-                //Uri.EscapeDataString replaces symbols with correct URL formating. eg ? becomes %3F
-                if (!String.IsNullOrWhiteSpace(additionalArgument))
-                {
-                    additionalArgument = $"&{additionalArgument}";
-                } else
-                {
-                    additionalArgument = "";
-                }
-                var URL = $"https://finnhub.io/api/v1/{call}?symbol={Uri.EscapeDataString(symbol)}&token={Uri.EscapeDataString(FINNHUB_API_KEY)}{additionalArgument}";
                 //Get the API data
                 response = client.GetStringAsync(URL).GetAwaiter().GetResult();
                 //GetAwaiter().GetResults() blocks the http calling thread, worth researching if doing many calls becomes an issue in the future.

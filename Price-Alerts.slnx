@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="Price-Alerts/Price-Alerts.csproj" />
+  <Project Path="PriceAlerts.Tests/PriceAlerts.Tests.csproj" />
 </Solution>

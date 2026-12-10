@@ -14,7 +14,7 @@ The back end is written in C# with the interface being accessed via a discord bo
 🟥 Data error handling \
 🟨 Data storage handling \
 🟥 Background worker processing \
-🟥 Automated build tests \
+🟨 Automated build tests \
 🟥 Discord bot integration \
 🟥 Discord message sending \
 🟥 Discord command management \
