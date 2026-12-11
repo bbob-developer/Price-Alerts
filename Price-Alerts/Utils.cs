@@ -71,7 +71,7 @@ namespace Utils
 
     public static class API
     {
-        public static Quote SaveCurrentQuote(string symbol, string FINNHUB_API_KEY)
+        public static Quote SaveCurrentQuote(string symbol, string FINNHUB_API_KEY, string? path = null)
         {
             //access to writing commands
             var dbWrite = new SQLite.Write();
@@ -79,7 +79,7 @@ namespace Utils
             var quote = apiCalls.GetQuote(symbol, FINNHUB_API_KEY);
 
             //write
-            dbWrite.WriteHistoricData(quote);
+            dbWrite.WriteHistoricData(quote, path);
 
             //Safely returns price as a decimal, checks if the object exists, if it is a decimal and that it's not negative
             //Not needed with quote record????
@@ -94,14 +94,14 @@ namespace Utils
             return quote;
         }
 
-        public static void SaveCompanyData(string symbol, string FINNHUB_API_KEY)
+        public static void SaveCompanyData(string symbol, string FINNHUB_API_KEY, string? path = null)
         {
             //access to writing commands
             var dbWrite = new SQLite.Write();
             //helper api call
             var profile = apiCalls.GetCompanyProfile(symbol, FINNHUB_API_KEY);
 
-            dbWrite.WriteCompanyProfile(profile);
+            dbWrite.WriteCompanyProfile(profile,path);
         }
     }
 }

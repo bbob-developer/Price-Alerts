@@ -1,11 +1,12 @@
-﻿using System.Collections.ObjectModel;
-using System.Text.Json;
-using FinnhubAPI;
-using SQLitePCL;
+﻿using FinnhubAPI;
 
 //TODO
 //Implemet checking anything the user can edit for special characters to not break https requests. (API keys, stock symbols etc)
-//Don't allow FINNHUB_API_KEY to be null, always replace with string.Empty instead
+//Don't allow FINNHUB_API_KEY to be null, always replace with "" instead
+
+
+//SQLite doesn't surport decimal, all my fancy decimal numbers have been getting converted to floats. (-_-)  I guess I will store them as text then.
+
 
 namespace PriceAlerts
 {

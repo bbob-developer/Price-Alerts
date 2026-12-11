@@ -1,6 +1,3 @@
-using System.Data;
-using System.Linq.Expressions;
-using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using PriceAlerts.Models;
 
@@ -14,27 +11,37 @@ namespace SQLite
         private static string dbPath = Path.Combine(AppContext.BaseDirectory, "PriceAlerts.sqlite");
 
 
-        public static SqliteConnection Connect(string? Path)
+        public static SqliteConnection Connect(string? path)
         {
-            if (string.IsNullOrWhiteSpace(Path))
+            if (string.IsNullOrWhiteSpace(path))
             {
-                Path = dbPath;
+                path = dbPath;
             }
 
-            SqliteConnection connection = new SqliteConnection($"Data Source={Path}");
+            //creates required directorys for the sqlite file
+            string? directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            SqliteConnection connection = new SqliteConnection($"Data Source={path}");
 
             //Starts the connection so you can actually do stuff with the database
             connection.Open();
 
             return connection;
         }
-        public void Initialize(string? Path = null)
+
+        //Most useless method ever?
+        public void Initialize(string? path = null)
         {
-            using SqliteConnection connection = Connect(Path);
+            using SqliteConnection connection = Connect(path);
         }
-        public void SetupDatabase(string? Path = null)
+
+        public void SetupDatabase(string? path = null)
         {
-            using SqliteConnection connection = Connect(Path);
+            using SqliteConnection connection = Connect(path);
             using var command = connection.CreateCommand();
 
             command.CommandText = """
@@ -49,8 +56,8 @@ namespace SQLite
                     "industry"	TEXT,
                     "phone"	TEXT,
                     "website"	TEXT,
-                    "outstanding_shares"	NUMERIC,
-                    "market_cap"	NUMERIC,
+                    "outstanding_shares"	TEXT,
+                    "market_cap"	TEXT,
                     PRIMARY KEY("id" AUTOINCREMENT)
                 );
             """;
@@ -62,8 +69,8 @@ namespace SQLite
                 CREATE TABLE IF NOT EXISTS "historicData" (
                     "id"	INTEGER,
                     "ticker"	TEXT NOT NULL,
-                    "price"	NUMERIC NOT NULL,
-                    "time"	NUMERIC NOT NULL,
+                    "price"	TEXT NOT NULL,
+                    "time"	INTEGER NOT NULL,
                     PRIMARY KEY("id" AUTOINCREMENT)
                 );
             """;
@@ -75,9 +82,9 @@ namespace SQLite
 
     public class Read
     {
-        public CompanyProfile ReadCompanyProfile(string symbol, string? Path = null)
+        public CompanyProfile ReadCompanyProfile(string symbol, string? path = null)
         {
-            using SqliteConnection connection = Helper.Connect(Path);
+            using SqliteConnection connection = Helper.Connect(path);
             using var command = connection.CreateCommand();
 
             //All symbols in the database are stored in all caps
@@ -123,9 +130,9 @@ namespace SQLite
             return new CompanyProfile();
         }
 
-        public List<Quote> ReadHistoricData(string symbol, string? Path = null)
+        public List<Quote> ReadHistoricData(string symbol, string? path = null)
         {
-            using SqliteConnection connection = Helper.Connect(Path);
+            using SqliteConnection connection = Helper.Connect(path);
             using var command = connection.CreateCommand();
 
 
@@ -155,9 +162,9 @@ namespace SQLite
 
     public class Write
     {
-        public void WriteHistoricData(Quote data, string? Path = null)
+        public void WriteHistoricData(Quote data, string? path = null)
         {
-            using SqliteConnection connection = Helper.Connect(Path);
+            using SqliteConnection connection = Helper.Connect(path);
             using var command = connection.CreateCommand();
             
             string symbol = data.Ticker;
@@ -186,9 +193,9 @@ namespace SQLite
             command.ExecuteNonQuery();
         }
 
-        public void WriteCompanyProfile(CompanyProfile data, string? Path = null)
+        public void WriteCompanyProfile(CompanyProfile data, string? path = null)
         {
-            using SqliteConnection connection = Helper.Connect(Path);
+            using SqliteConnection connection = Helper.Connect(path);
             using var command = connection.CreateCommand();
             
             string symbol = data.Ticker;
@@ -235,7 +242,7 @@ namespace SQLite
             command.Parameters.AddWithValue("$phone",data.Phone);
             command.Parameters.AddWithValue("$website",data.Website);
             command.Parameters.AddWithValue("$outstanding_shares",data.OutstandingShares);
-            command.Parameters.AddWithValue("$market_cap",data.OutstandingShares);
+            command.Parameters.AddWithValue("$market_cap",data.MarketCap);
 
             //TODO currently crashes if a field is missing, should skip missing fields, DON'T OVERWRITE EXISTING DATA IF NULL
             command.ExecuteNonQuery();

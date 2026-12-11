@@ -1,6 +1,5 @@
 using DotNetEnv;
 
-
 //Anything that is purely interacting with the FinnHub key
 namespace FinnhubAPI
 {
