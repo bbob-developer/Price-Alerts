@@ -7,10 +7,9 @@ using PriceAlerts.Models;
 using System.ComponentModel;
 
 //Anything that directly interacts with the FinnHub API
-//Also currently includes some helper methods(GetStockPrice), plan on moving them away so it's just raw, but might intergrate json deserialize in raw
 
 //TODO add better error handling for HttpRequestException
-
+//TODO add more error handling for methods
 namespace FinnhubAPI
 {
     internal class QuoteResponse
@@ -20,15 +19,15 @@ namespace FinnhubAPI
     }
     internal class ProfileResponse
     {
-        [JsonPropertyName("ticker")] public required string Ticker {get; set;}
-        [JsonPropertyName("name")] public required string CommonName {get; set;}
-        [JsonPropertyName("country")] public required string Country {get; set;}
-        [JsonPropertyName("currency")] public required string Currency {get; set;}
-        [JsonPropertyName("ipo")] public required string Ipo {get; set;}
-        [JsonPropertyName("logo")] public required string CachedLogoUrl {get; set;}
-        [JsonPropertyName("finnhubIndustry")] public required string Industry {get; set;}
-        [JsonPropertyName("phone")] public required string Phone {get; set;}
-        [JsonPropertyName("weburl")] public required string Website {get; set;}
+        [JsonPropertyName("ticker")] public string Ticker {get; set;} = "";
+        [JsonPropertyName("name")] public string CommonName {get; set;} = "";
+        [JsonPropertyName("country")] public string Country {get; set;} = "";
+        [JsonPropertyName("currency")] public string Currency {get; set;} = "";
+        [JsonPropertyName("ipo")] public string Ipo {get; set;} = "";
+        [JsonPropertyName("logo")] public string CachedLogoUrl {get; set;} = "";
+        [JsonPropertyName("finnhubIndustry")] public string Industry {get; set;} = "";
+        [JsonPropertyName("phone")] public string Phone {get; set;} = "";
+        [JsonPropertyName("weburl")] public string Website {get; set;} = "";
         [JsonPropertyName("shareOutstanding")] public decimal OutstandingShares {get; set;}
         [JsonPropertyName("marketCapitalization")] public decimal MarketCap {get; set;}
     }
@@ -53,7 +52,7 @@ namespace FinnhubAPI
         {
             var rawResponse = RawApiCall("search","",FINNHUB_API_KEY,$"q={Uri.EscapeDataString(searchTerm)}");
             //convert raw response to readable dictionary
-            var response = JsonSerializer.Deserialize<SearchResponse>(rawResponse);
+            var response = JsonSerializer.Deserialize<SearchResponse>(rawResponse) ?? new SearchResponse();
 
             //format dicionary for easier reader
             var results = new SymbolSearch[response.Result.Count];
@@ -88,8 +87,13 @@ namespace FinnhubAPI
             }
             
             //convert raw response to readable dictionary
-            var response = JsonSerializer.Deserialize<QuoteResponse>(rawResponse);
-                
+            var response = JsonSerializer.Deserialize<QuoteResponse>(rawResponse) ?? new QuoteResponse();
+            
+            if (response == new QuoteResponse())
+            {
+                Utils.Helper.Error($"Data error while fetching the price of {symbol}");
+                return ErrorQuote;
+            }
 
             if (response.Price == 0)
             {
@@ -105,6 +109,8 @@ namespace FinnhubAPI
 
         public static CompanyProfile GetCompanyProfile(string symbol, string FINNHUB_API_KEY)
         {
+            var ErrorProfile = new CompanyProfile("ERROR");
+
             //Remove potential whitespace from symbol
             symbol = symbol.Trim();
             symbol = symbol.ToUpper();
@@ -112,7 +118,13 @@ namespace FinnhubAPI
             var rawResponse = apiCalls.RawApiCall("stock/profile2",symbol, FINNHUB_API_KEY);
             
             //convert raw response to readable dictionary
-            var response = JsonSerializer.Deserialize<ProfileResponse>(rawResponse);
+            var response = JsonSerializer.Deserialize<ProfileResponse>(rawResponse) ?? new ProfileResponse();
+            
+            if (response == new ProfileResponse())
+            {
+                Utils.Helper.Error($"Data error while fetching the price of {symbol}");
+                return ErrorProfile;
+            }
   
             //format for easier reader
             var profile = new CompanyProfile(response.Ticker, response.CommonName, response.Country, response.Currency, response.Ipo, response.CachedLogoUrl, response.Industry, response.Phone, response.Website, response.OutstandingShares, response.MarketCap);

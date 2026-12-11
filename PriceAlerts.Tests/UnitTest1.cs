@@ -4,6 +4,7 @@ using System.Diagnostics;
 using PriceAlerts;
 using PriceAlerts.Models;
 using System.Collections.ObjectModel;
+using System.Reflection.Metadata.Ecma335;
 
 public static class TestConfig
 {
@@ -60,6 +61,13 @@ public class UnitTest1
     {
         Console.WriteLine($"current symbol: {symbol}");
         string? FINNHUB_API_KEY = TestConfig.GetFinnhubKey();
+
+        //Instant fail if the api key is null or missing
+        Assert.False(
+            string.IsNullOrWhiteSpace(FINNHUB_API_KEY),
+            "Set FINNHUB_API_KEY in the enviroment or in local .env before running tests."
+        );
+
         var quote = FinnhubAPI.apiCalls.GetQuote(symbol, FINNHUB_API_KEY);
 
         if (expectError)
