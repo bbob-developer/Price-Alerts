@@ -14,22 +14,27 @@ namespace SQLite
         private static string dbPath = Path.Combine(AppContext.BaseDirectory, "PriceAlerts.sqlite");
 
 
-        public static SqliteConnection Connect()
+        public static SqliteConnection Connect(string? Path)
         {
-            SqliteConnection connection = new SqliteConnection($"Data Source={dbPath}");
+            if (string.IsNullOrWhiteSpace(Path))
+            {
+                Path = dbPath;
+            }
+
+            SqliteConnection connection = new SqliteConnection($"Data Source={Path}");
 
             //Starts the connection so you can actually do stuff with the database
             connection.Open();
 
             return connection;
         }
-        public void Initialize()
+        public void Initialize(string? Path = null)
         {
-            using SqliteConnection connection = Connect();
+            using SqliteConnection connection = Connect(Path);
         }
-        public void SetupDatabase()
+        public void SetupDatabase(string? Path = null)
         {
-            using SqliteConnection connection = Connect();
+            using SqliteConnection connection = Connect(Path);
             using var command = connection.CreateCommand();
 
             command.CommandText = """
@@ -70,9 +75,9 @@ namespace SQLite
 
     public class Read
     {
-        public CompanyProfile ReadCompanyProfile(string symbol)
+        public CompanyProfile ReadCompanyProfile(string symbol, string? Path = null)
         {
-            using SqliteConnection connection = Helper.Connect();
+            using SqliteConnection connection = Helper.Connect(Path);
             using var command = connection.CreateCommand();
 
             //All symbols in the database are stored in all caps
@@ -118,12 +123,12 @@ namespace SQLite
             return new CompanyProfile();
         }
 
-        public Dictionary<int, decimal> ReadHistoricData(string symbol)
+        public List<Quote> ReadHistoricData(string symbol, string? Path = null)
         {
-            using SqliteConnection connection = Helper.Connect();
+            using SqliteConnection connection = Helper.Connect(Path);
             using var command = connection.CreateCommand();
 
-            Dictionary<int, decimal> result = new Dictionary<int, decimal>{};
+
             //All symbols in the database are stored in all caps
             symbol = symbol.ToUpper();
 
@@ -137,14 +142,10 @@ namespace SQLite
             command.Parameters.AddWithValue("$symbol", symbol);
 
             using var reader = command.ExecuteReader();
-
+            List<Quote> result = [];
             while (reader.Read())
             {
-                //keys must be unique
-                if (!result.ContainsKey(reader.GetInt32(0)))
-                {
-                    result.Add(reader.GetInt32(0), reader.GetDecimal(1));
-                }
+                result.Add(new Quote(symbol, reader.GetDecimal(1),reader.GetInt32(0)));
             }
             return result;
         }
@@ -154,9 +155,9 @@ namespace SQLite
 
     public class Write
     {
-        public void WriteHistoricData(Quote data)
+        public void WriteHistoricData(Quote data, string? Path = null)
         {
-            using SqliteConnection connection = Helper.Connect();
+            using SqliteConnection connection = Helper.Connect(Path);
             using var command = connection.CreateCommand();
             
             string symbol = data.Ticker;
@@ -185,9 +186,9 @@ namespace SQLite
             command.ExecuteNonQuery();
         }
 
-        public void WriteCompanyProfile(CompanyProfile data)
+        public void WriteCompanyProfile(CompanyProfile data, string? Path = null)
         {
-            using SqliteConnection connection = Helper.Connect();
+            using SqliteConnection connection = Helper.Connect(Path);
             using var command = connection.CreateCommand();
             
             string symbol = data.Ticker;

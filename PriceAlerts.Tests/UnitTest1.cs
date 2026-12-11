@@ -3,6 +3,7 @@ using DotNetEnv;
 using System.Diagnostics;
 using PriceAlerts;
 using PriceAlerts.Models;
+using System.Collections.ObjectModel;
 
 public static class TestConfig
 {
@@ -77,5 +78,37 @@ public class UnitTest1
             Assert.True(quote.Price > 0, $"Expected Price > 0, but got {quote.Price}.");
             Assert.True(quote.Time > 0, $"Expected Time > 0, but got {quote.Time}.");
         }
+    }
+
+    [Fact]
+    public void ProfileReadTest()
+    {
+        var Expected = new CompanyProfile("AAPL","Apple Inc.","US","USD","1980-12-12","https://static2.finnhub.io/file/publicdatany/finnhubimage/stock_logo/AAPL.png",
+        "Technology","14089961010","https://www.apple.com/",14594.18m,5026245.7524895798m);
+
+        var dbRead = new SQLite.Read();
+        string TestPath = Path.Combine(AppContext.BaseDirectory, "TESTINGDATA.sqlite");
+        var response = dbRead.ReadCompanyProfile("AAPL",TestPath);
+
+        Assert.Equal(Expected,response);
+    }
+
+    [Fact]
+    public void QuoteReadTest()
+    {
+        List<Quote> expected = [];
+        expected = [
+            new ("AAPL", 1, 1704067200),
+            new ("AAPL", 24, 1704068580),
+            new ("AAPL", 2, 1704067260),
+            new ("AAPL", 3, 1704067320),
+            new ("AAPL", 4, 1704067380)
+        ];
+
+        var dbRead = new SQLite.Read();
+        string TestPath = Path.Combine(AppContext.BaseDirectory, "TESTINGDATA.sqlite");
+        var response = dbRead.ReadHistoricData("AAPL",TestPath);
+
+        Assert.Equal(response,expected);
     }
 }

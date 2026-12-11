@@ -20,15 +20,15 @@ namespace FinnhubAPI
     }
     internal class ProfileResponse
     {
-        [JsonPropertyName("ticker")] public string Ticker {get; set;}
-        [JsonPropertyName("name")] public string CommonName {get; set;}
-        [JsonPropertyName("country")] public string Country {get; set;}
-        [JsonPropertyName("currency")] public string Currency {get; set;}
-        [JsonPropertyName("ipo")] public string Ipo {get; set;}
-        [JsonPropertyName("logo")] public string CachedLogoUrl {get; set;}
-        [JsonPropertyName("finnhubIndustry")] public string Industry {get; set;}
-        [JsonPropertyName("phone")] public string Phone {get; set;}
-        [JsonPropertyName("weburl")] public string Website {get; set;}
+        [JsonPropertyName("ticker")] public required string Ticker {get; set;}
+        [JsonPropertyName("name")] public required string CommonName {get; set;}
+        [JsonPropertyName("country")] public required string Country {get; set;}
+        [JsonPropertyName("currency")] public required string Currency {get; set;}
+        [JsonPropertyName("ipo")] public required string Ipo {get; set;}
+        [JsonPropertyName("logo")] public required string CachedLogoUrl {get; set;}
+        [JsonPropertyName("finnhubIndustry")] public required string Industry {get; set;}
+        [JsonPropertyName("phone")] public required string Phone {get; set;}
+        [JsonPropertyName("weburl")] public required string Website {get; set;}
         [JsonPropertyName("shareOutstanding")] public decimal OutstandingShares {get; set;}
         [JsonPropertyName("marketCapitalization")] public decimal MarketCap {get; set;}
     }
