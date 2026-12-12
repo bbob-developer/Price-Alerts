@@ -35,7 +35,7 @@ public class FinnhubTesting
 
         Assert.False(
             string.IsNullOrWhiteSpace(apiKey),
-            "Set FINNHUB_API_KEY in the enviroment or in local .env before running tests."
+            "Set FinnhubApiKey in the enviroment or in local .env before running tests."
         );
     }
 
@@ -53,15 +53,15 @@ public class FinnhubTesting
     [InlineData("file.txt%00.jpg",true)]
     public void ValidQuoteTest(string symbol, bool expectError)
     {
-        string? FINNHUB_API_KEY = TestConfig.GetFinnhubKey();
+        string? FinnhubApiKey = TestConfig.GetFinnhubKey();
 
         //Instant fail if the api key is null or missing
         Assert.False(
-            string.IsNullOrWhiteSpace(FINNHUB_API_KEY),
-            "Set FINNHUB_API_KEY in the enviroment or in local .env before running tests."
+            string.IsNullOrWhiteSpace(FinnhubApiKey),
+            "Set FinnhubApiKey in the enviroment or in local .env before running tests."
         );
 
-        var quote = FinnhubAPI.apiCalls.GetQuote(symbol, FINNHUB_API_KEY);
+        var quote = FinnhubAPI.ApiCalls.GetQuote(symbol, FinnhubApiKey);
 
         if (expectError)
         {

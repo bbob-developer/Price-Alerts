@@ -1,0 +1,14 @@
+{
+    "refreshTime": 60,
+
+    "tryRefreshOnlyWhenMarketOpen" : true,
+    "checkMarketStatusTime" : 300,
+
+    "batchSQLiteWrites" : true,
+    "timeBetweenBatches" : 60,
+    
+    "companySettings" : [
+        { "ticker":"AAPL", "tracking": true, "trigger" : "<", "triggerAmount" : 350 },
+        { "ticker":"MSFT", "tracking": true, "trigger" : ">", "triggerAmount" : 400 }
+    ]
+}

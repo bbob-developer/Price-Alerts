@@ -12,6 +12,14 @@ using System.ComponentModel;
 //TODO add more error handling for methods
 namespace FinnhubAPI
 {
+    internal class MarketStatusResponse
+    {
+        [JsonPropertyName("holiday")] public string Holiday {get; set;} = "";
+        [JsonPropertyName("isOpen")] public bool Open {get; set;}
+        [JsonPropertyName("session")] public string Session {get; set;} = "";
+        [JsonPropertyName("t")] public long Time {get; set;}
+    }
+       
     internal class QuoteResponse
     {
         [JsonPropertyName("c")] public decimal Price {get; set;}
@@ -42,15 +50,15 @@ namespace FinnhubAPI
     }
 
 
-    public static class apiCalls 
+    public static class ApiCalls 
     {
         //Setup for http requests
         //static to fit everything else, and it never needs to change so readonly.
         static readonly HttpClient client = new HttpClient();
 
-        public static SymbolSearch[] SearchStocks (string searchTerm, string FINNHUB_API_KEY)
+        public static SymbolSearch[] SearchStocks (string searchTerm, string FinnhubApiKey)
         {
-            var rawResponse = RawApiCall("search","",FINNHUB_API_KEY,$"q={Uri.EscapeDataString(searchTerm)}");
+            var rawResponse = RawApiCall("search","",FinnhubApiKey,$"q={Uri.EscapeDataString(searchTerm)}");
             //convert raw response to readable dictionary
             var response = JsonSerializer.Deserialize<SearchResponse>(rawResponse) ?? new SearchResponse();
 
@@ -65,7 +73,7 @@ namespace FinnhubAPI
             return results;
         }
 
-        public static Quote GetQuote(string symbol, string FINNHUB_API_KEY)
+        public static Quote GetQuote(string symbol, string FinnhubApiKey)
         {
             var ErrorQuote = new Quote("ERROR", -1, -1);
             //Remove potential whitespace from symbol
@@ -77,7 +85,7 @@ namespace FinnhubAPI
                 return ErrorQuote;
             }
 
-            var rawResponse = RawApiCall("quote",symbol, FINNHUB_API_KEY);
+            var rawResponse = RawApiCall("quote",symbol, FinnhubApiKey);
             //Checks if an error was passed from the request
             if (rawResponse == "-1")
             {
@@ -107,7 +115,7 @@ namespace FinnhubAPI
         }
 
 
-        public static CompanyProfile GetCompanyProfile(string symbol, string FINNHUB_API_KEY)
+        public static CompanyProfile GetCompanyProfile(string symbol, string FinnhubApiKey)
         {
             var ErrorProfile = new CompanyProfile("ERROR");
 
@@ -115,7 +123,7 @@ namespace FinnhubAPI
             symbol = symbol.Trim();
             symbol = symbol.ToUpper();
 
-            var rawResponse = apiCalls.RawApiCall("stock/profile2",symbol, FINNHUB_API_KEY);
+            var rawResponse = RawApiCall("stock/profile2",symbol, FinnhubApiKey);
             
             //convert raw response to readable dictionary
             var response = JsonSerializer.Deserialize<ProfileResponse>(rawResponse) ?? new ProfileResponse();
@@ -131,8 +139,19 @@ namespace FinnhubAPI
             return profile;
         }
 
+        public static bool GetMarketStatus(string FinnhubApiKey, string market = "US")
+        {
+            var rawResponse = RawApiCall("stock/market-status","",FinnhubApiKey,$"exchange={Uri.EscapeDataString(market)}");
+            //convert raw response to readable dictionary
+            var response = JsonSerializer.Deserialize<MarketStatusResponse>(rawResponse) ?? new MarketStatusResponse();
 
-        public static string RawApiCall(string call, string symbol, string FINNHUB_API_KEY, string additionalArgument = "")
+
+            //TODO return more data than just if it's open
+            return response.Open;
+        }
+
+
+        public static string RawApiCall(string call, string symbol, string FinnhubApiKey, string additionalArgument = "")
         {
             string response = "";
 
@@ -148,7 +167,7 @@ namespace FinnhubAPI
             {
                 additionalArgument = "";
             }
-            var URL = $"https://finnhub.io/api/v1/{call}?symbol={Uri.EscapeDataString(symbol)}&token={Uri.EscapeDataString(FINNHUB_API_KEY)}{additionalArgument}";
+            var URL = $"https://finnhub.io/api/v1/{call}?symbol={Uri.EscapeDataString(symbol)}&token={Uri.EscapeDataString(FinnhubApiKey)}{additionalArgument}";
 
             try
             {

@@ -14,12 +14,12 @@ namespace Utils
 {
 
     public static class Helper {
-        public static void SaveToEnv(string identifier, string data)
+        public static void SaveToEnv(string key, string value)
         {
             //Find the path for the .env
             var envPath = Path.Combine(AppContext.BaseDirectory, ".env");
 
-            var ENV_LINES = new List<string>();
+            var envLines = new List<string>();
 
             //Check if .env exists before attempting to load
             if (File.Exists(envPath))
@@ -31,23 +31,22 @@ namespace Utils
                 {
                     //Trimming
                     var trimmedLine = line.TrimStart();
-                    var isTargetKey = trimmedLine.StartsWith($"{identifier}=", StringComparison.Ordinal);
+                    var isTargetKey = trimmedLine.StartsWith($"{key}=", StringComparison.Ordinal);
 
                     //Adds every line back except the requested line
                     if (!isTargetKey)
                     {
-                        ENV_LINES.Add(line);
+                        envLines.Add(line);
                     }
                 }
             }
 
             //Adds the requested line
-            ENV_LINES.Add($"{identifier}={data}");
+            envLines.Add($"{key}={value}");
 
             //Writes to the file
-            File.WriteAllLines(envPath, ENV_LINES);
+            File.WriteAllLines(envPath, envLines);
         }
-
 
 
         public static void FatalError(string description)
@@ -71,12 +70,12 @@ namespace Utils
 
     public static class API
     {
-        public static Quote SaveCurrentQuote(string symbol, string FINNHUB_API_KEY, string? path = null)
+        public static Quote SaveCurrentQuote(string symbol, string FinnhubApiKey, string? path = null)
         {
             //access to writing commands
             var dbWrite = new SQLite.Write();
             //api call
-            var quote = apiCalls.GetQuote(symbol, FINNHUB_API_KEY);
+            var quote = ApiCalls.GetQuote(symbol, FinnhubApiKey);
 
             //write
             dbWrite.WriteHistoricData(quote, path);
@@ -94,14 +93,23 @@ namespace Utils
             return quote;
         }
 
-        public static void SaveCompanyData(string symbol, string FINNHUB_API_KEY, string? path = null)
+        public static void SaveCompanyData(string symbol, string FinnhubApiKey, string? path = null)
         {
             //access to writing commands
             var dbWrite = new SQLite.Write();
             //helper api call
-            var profile = apiCalls.GetCompanyProfile(symbol, FINNHUB_API_KEY);
+            var profile = ApiCalls.GetCompanyProfile(symbol, FinnhubApiKey);
 
             dbWrite.WriteCompanyProfile(profile,path);
+        }
+    }
+
+    public static class Config
+    {
+        public static void LoadConfig()
+        {
+            
+
         }
     }
 }

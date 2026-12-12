@@ -57,7 +57,7 @@ namespace FinnhubAPI
             //Check Apple stock to verify API key authenticity
             //Error if zero or less
             //TODO 0 and -1 indicate different errors, use that
-            if (FinnhubAPI.apiCalls.GetQuote("AAPL",apiKey).Price <= 0)
+            if (FinnhubAPI.ApiCalls.GetQuote("AAPL",apiKey).Price <= 0)
             {
                 //Error code
                 return false;

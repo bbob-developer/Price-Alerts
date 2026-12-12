@@ -137,18 +137,18 @@ public class SQLiteTests
     public void ProfileHelperTest()
     {
         var dbHelper = new SQLite.Helper();
-        string? FINNHUB_API_KEY = TestConfig.GetFinnhubKey();
+        string? FinnhubApiKey = TestConfig.GetFinnhubKey();
 
         //Instant fail if the api key is null or missing
         Assert.False(
-            string.IsNullOrWhiteSpace(FINNHUB_API_KEY),
-            "Set FINNHUB_API_KEY in the enviroment or in local .env before running tests."
+            string.IsNullOrWhiteSpace(FinnhubApiKey),
+            "Set FinnhubApiKey in the enviroment or in local .env before running tests."
         );
 
         string TestPath = Path.Combine(AppContext.BaseDirectory, "TestingTemp", "ProfileHelper.sqlite");
 
         dbHelper.SetupDatabase(TestPath);
-        Utils.API.SaveCompanyData("AAPL",FINNHUB_API_KEY,TestPath);
+        Utils.API.SaveCompanyData("AAPL",FinnhubApiKey,TestPath);
 
         //Slight pause to ensure file is free before delete
         Thread.Sleep(10);
@@ -160,18 +160,18 @@ public class SQLiteTests
     public void QuoteHelperTest()
     {
         var dbHelper = new SQLite.Helper();
-        string? FINNHUB_API_KEY = TestConfig.GetFinnhubKey();
+        string? FinnhubApiKey = TestConfig.GetFinnhubKey();
 
         //Instant fail if the api key is null or missing
         Assert.False(
-            string.IsNullOrWhiteSpace(FINNHUB_API_KEY),
-            "Set FINNHUB_API_KEY in the enviroment or in local .env before running tests."
+            string.IsNullOrWhiteSpace(FinnhubApiKey),
+            "Set FinnhubApiKey in the enviroment or in local .env before running tests."
         );
 
         string TestPath = Path.Combine(AppContext.BaseDirectory, "TestingTemp", "QuoteHelper.sqlite");
 
         dbHelper.SetupDatabase(TestPath);
-        var response = Utils.API.SaveCurrentQuote("AAPL",FINNHUB_API_KEY,TestPath);
+        var response = Utils.API.SaveCurrentQuote("AAPL",FinnhubApiKey,TestPath);
 
         Assert.True(response.Price > 0,$"Expected Price > 0, but got {response.Price}.");
         //Slight pause to ensure file is free before delete
