@@ -193,6 +193,56 @@ namespace SQLite
             command.ExecuteNonQuery();
         }
 
+        public void MultiWriteHistoricData(List<Quote> data, string? path = null)
+        {
+            using SqliteConnection connection = Helper.Connect(path);
+
+            //transaction allows you to run many commands then write them all at once at the end
+            using var transaction = connection.BeginTransaction();
+            using var command = connection.CreateCommand();
+            
+            command.Transaction = transaction;
+
+            command.CommandText = """
+                INSERT INTO historicData (
+                ticker,
+                price,
+                time)
+
+                VALUES (
+                $ticker,
+                $price,
+                $time)
+            """;
+
+
+            //protection against injections attacks
+            //define the variables once then reuse inside loop
+            var tickerParam = command.Parameters.Add("$ticker", SqliteType.Text);
+            var priceParam = command.Parameters.Add("$price", SqliteType.Text);
+            var timeParam = command.Parameters.Add("$time", SqliteType.Integer);
+
+
+            for (int i = 0; i < data.Count; i++)
+            {
+                string symbol = data[i].Ticker;
+
+                //All symbols in the database are stored in all caps
+                symbol = symbol.ToUpper();
+
+                tickerParam.Value = symbol;
+                priceParam.Value = data[i].Price;
+                timeParam.Value = data[i].Time;
+
+                //TODO currently crashes if a field is missing, should throw error but still refues to add data as all feilds are required.
+                command.ExecuteNonQuery();
+            }
+
+
+            //All the command writing at once
+            transaction.Commit();
+        }
+
         public void WriteCompanyProfile(CompanyProfile data, string? path = null)
         {
             using SqliteConnection connection = Helper.Connect(path);

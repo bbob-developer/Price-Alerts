@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using FinnhubAPI;
+using Microsoft.Data.Sqlite;
 using Microsoft.VisualBasic;
 using PriceAlerts.Models;
 
@@ -97,6 +98,8 @@ public class DataPollingWorker : BackgroundWorker
 
     async Task BatchSQLiteWrites(CancellationToken cancellationToken)
     {
+        var dbWrite = new SQLite.Write();
+        
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(timeBetweenSQLiteBatches));
         try
         {
@@ -106,8 +109,7 @@ public class DataPollingWorker : BackgroundWorker
                 var quotes = QuotesToSave;
                 QuotesToSave = [];
 
-
-                //TODO save the quotes, update quote saving method in SQLite.cs
+                dbWrite.MultiWriteHistoricData(quotes);
             }
         }
         catch (OperationCanceledException)
