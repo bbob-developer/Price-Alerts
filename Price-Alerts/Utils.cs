@@ -103,13 +103,4 @@ namespace Utils
             dbWrite.WriteCompanyProfile(profile,path);
         }
     }
-
-    public static class Config
-    {
-        public static void LoadConfig()
-        {
-            
-
-        }
-    }
 }

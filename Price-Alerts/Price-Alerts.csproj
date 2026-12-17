@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="DotNetEnv" Version="3.2.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
   </ItemGroup>
 
 
@@ -21,6 +22,9 @@
     </None>
     <None Include="TESTINGDATA.sqlite" Condition="Exists('TESTINGDATA.sqlite')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="config.json" Condition="Exists('config.json')">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 

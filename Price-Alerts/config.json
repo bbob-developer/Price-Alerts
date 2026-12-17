@@ -2,10 +2,10 @@
     "refreshTime": 60,
 
     "tryRefreshOnlyWhenMarketOpen" : true,
-    "checkMarketStatusTime" : 300,
+    "timeBetweenMarketStatusCheck" : 300,
 
     "batchSQLiteWrites" : true,
-    "timeBetweenBatches" : 60,
+    "timeBetweenWriteBatch" : 60,
     
     "companySettings" : [
         { "ticker":"AAPL", "tracking": true, "trigger" : "<", "triggerAmount" : 350 },

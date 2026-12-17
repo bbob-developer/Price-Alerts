@@ -1,4 +1,8 @@
 ﻿using FinnhubAPI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using PriceAlerts.Models;
+using Utils;
 
 //TODO
 //Implemet checking anything the user can edit for special characters to not break https requests. (API keys, stock symbols etc)
@@ -12,7 +16,7 @@ namespace PriceAlerts
 {
     class Program
     {
-        static void Main(string[] args)
+        static async Task Main(string[] args)
         {
         var dbHelper = new SQLite.Helper();
         var dbWrite = new SQLite.Write();
@@ -33,6 +37,19 @@ namespace PriceAlerts
 
         var companyProfile = dbRead.ReadCompanyProfile("aapl");
         var historicData = dbRead.ReadHistoricData("aapl");
+
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
+
+        var config = ConfigManagment.LoadConfig();
+
+
+
+        builder.Services.AddHostedService(sp =>
+                new DataPollingWorker(FinnhubApiKey));
+
+        using var host = builder.Build();
+        await host.RunAsync();
+
         }
     }
 }

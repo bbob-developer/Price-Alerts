@@ -1,26 +1,30 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using FinnhubAPI;
-using Microsoft.Data.Sqlite;
-using Microsoft.VisualBasic;
 using PriceAlerts.Models;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
 
-public class DataPollingWorker : BackgroundWorker
+public class DataPollingWorker : BackgroundService
 {
     int refreshTime = 60;
     bool onlyRefreshWhenMarketOpen = true;
-    int timeBetweenMarketChecks = 300;
+    int timeBetweenMarketChecks = 10;
     bool batchSQLiteWrites = true;
     int timeBetweenSQLiteBatches = 60;
 
 
     List<Quote> QuotesToSave = [];
     bool StockMarketOpen;
-    async Task ExecuteAsync(CancellationToken cancellationToken, string FinnhubApiKey)
+    private readonly string FinnhubApiKey;
+
+
+
+    public DataPollingWorker(string finnhubApiKey)
     {
+       FinnhubApiKey = finnhubApiKey;
+    }
 
-        _ = ApiRequests(cancellationToken, FinnhubApiKey);
-
+    protected override async Task ExecuteAsync(CancellationToken cancellationToken)
+    {
         if (onlyRefreshWhenMarketOpen)
         {
             _ = CheckMarketStatus(cancellationToken, FinnhubApiKey);
@@ -34,13 +38,14 @@ public class DataPollingWorker : BackgroundWorker
             _ = BatchSQLiteWrites(cancellationToken);
         }
 
-
+        _ = ApiRequests(cancellationToken, FinnhubApiKey);
     }
 
 
     async Task ApiRequests(CancellationToken cancellationToken, string FinnhubApiKey)
     {
-        var companySettings = new List<CompanyConfig>();
+        //TODO actually load company settings
+        var companySettings = new List<CompanySettings>();
 
         //Api calls are split equally apart in the refresh time
         float timeBetweenApiCalls = refreshTime / companySettings.Count;
@@ -50,7 +55,8 @@ public class DataPollingWorker : BackgroundWorker
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(timeBetweenApiCalls));
         try
         {
-            while (await timer.WaitForNextTickAsync(cancellationToken))
+            //Do while runs it at the start instead of waiting for the first time
+            do
             {
                 if (!(StockMarketOpen == false && onlyRefreshWhenMarketOpen))
                 {
@@ -59,7 +65,7 @@ public class DataPollingWorker : BackgroundWorker
                     {
                         currentPostion = 0;
                     } 
-
+                    Console.WriteLine($"Checking quote for {companySettings[currentPostion].Ticker}");
                     if (batchSQLiteWrites)
                     {
                         currentQuote = ApiCalls.GetQuote(companySettings[currentPostion].Ticker,FinnhubApiKey);
@@ -72,7 +78,7 @@ public class DataPollingWorker : BackgroundWorker
                 {
                     //Skip stock check since market is closed
                 }
-            }
+            } while (await timer.WaitForNextTickAsync(cancellationToken));
         }
         catch (OperationCanceledException)
         {
@@ -85,10 +91,11 @@ public class DataPollingWorker : BackgroundWorker
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(timeBetweenMarketChecks));
         try
         {
-            while (await timer.WaitForNextTickAsync(cancellationToken))
+            do
             {
                 StockMarketOpen = ApiCalls.GetMarketStatus(FinnhubApiKey);
-            }
+                Console.WriteLine($"Market Open: {StockMarketOpen}");
+            } while (await timer.WaitForNextTickAsync(cancellationToken));
         }
         catch (OperationCanceledException)
         {
@@ -103,14 +110,15 @@ public class DataPollingWorker : BackgroundWorker
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(timeBetweenSQLiteBatches));
         try
         {
-            while (await timer.WaitForNextTickAsync(cancellationToken))
+            do
             {
                 //Get a local copy of quotes then reset quotes so other methods can use
                 var quotes = QuotesToSave;
                 QuotesToSave = [];
 
                 dbWrite.MultiWriteHistoricData(quotes);
-            }
+                Console.WriteLine($"Saved {quotes.Count} quotes to database");
+            } while (await timer.WaitForNextTickAsync(cancellationToken));
         }
         catch (OperationCanceledException)
         {

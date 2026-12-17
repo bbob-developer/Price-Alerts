@@ -1,10 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.VisualBasic;
-using SQLitePCL;
 using PriceAlerts.Models;
-using System.ComponentModel;
 
 //Anything that directly interacts with the FinnHub API
 
